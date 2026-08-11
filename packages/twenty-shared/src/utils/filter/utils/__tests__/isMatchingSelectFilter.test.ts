@@ -72,6 +72,102 @@ describe('isMatchingSelectFilter', () => {
     });
   });
 
+  describe('gt', () => {
+    it('should return true when value is greater', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { gt: 'ACTIVE' },
+          value: 'CLOSED',
+        }),
+      ).toBe(true);
+    });
+
+    it('should return false when value is not greater', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { gt: 'CLOSED' },
+          value: 'ACTIVE',
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe('gte', () => {
+    it('should return true when value is equal', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { gte: 'ACTIVE' },
+          value: 'ACTIVE',
+        }),
+      ).toBe(true);
+    });
+  });
+
+  describe('lt', () => {
+    it('should return true when value is lower', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { lt: 'CLOSED' },
+          value: 'ACTIVE',
+        }),
+      ).toBe(true);
+    });
+
+    it('should return false when value is not lower', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { lt: 'ACTIVE' },
+          value: 'CLOSED',
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe('lte', () => {
+    it('should return true when value is equal', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { lte: 'ACTIVE' },
+          value: 'ACTIVE',
+        }),
+      ).toBe(true);
+    });
+  });
+
+  describe('case insensitivity', () => {
+    it('should compare case-insensitively, matching the server ordering', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { gt: 'ACTIVE' },
+          value: 'closed',
+        }),
+      ).toBe(true);
+    });
+
+    it('should not order lowercase values after uppercase ones', () => {
+      expect(
+        isMatchingSelectFilter({
+          selectFilter: { gt: 'closed' },
+          value: 'ACTIVE',
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe('null values', () => {
+    it.each(['gt', 'gte', 'lt', 'lte'] as const)(
+      'should not match %s when value is null',
+      (operand) => {
+        expect(
+          isMatchingSelectFilter({
+            selectFilter: { [operand]: 'ACTIVE' },
+            value: null as any,
+          }),
+        ).toBe(false);
+      },
+    );
+  });
+
   describe('default', () => {
     it('should throw for unexpected filter', () => {
       expect(() =>
