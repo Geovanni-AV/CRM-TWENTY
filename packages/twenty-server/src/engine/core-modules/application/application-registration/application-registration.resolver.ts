@@ -214,7 +214,7 @@ export class ApplicationRegistrationResolver {
   async createApplicationRegistrationVariable(
     @Args('input') input: CreateApplicationRegistrationVariableInput,
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
-  ): Promise<ApplicationRegistrationVariableEntity> {
+  ): Promise<ApplicationRegistrationVariableDTO> {
     return this.applicationRegistrationVariableService.createVariable(
       input,
       workspaceId,
@@ -229,7 +229,7 @@ export class ApplicationRegistrationResolver {
   async updateApplicationRegistrationVariable(
     @Args('input') input: UpdateApplicationRegistrationVariableInput,
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
-  ): Promise<ApplicationRegistrationVariableEntity> {
+  ): Promise<ApplicationRegistrationVariableDTO> {
     return this.applicationRegistrationVariableService.updateVariable(
       input,
       workspaceId,
