@@ -1,29 +1,41 @@
 import { type SlackAssistantAgentMessage } from 'src/logic-functions/types/slack-assistant-agent-message.type';
+import { type SlackThreadMessage } from 'src/logic-functions/types/slack-thread-message.type';
+import { type SlackUserIdentity } from 'src/logic-functions/types/slack-user-identity.type';
 import { fetchSlackConversationMessages } from 'src/logic-functions/utils/fetch-slack-conversation-messages';
-import { fetchSlackRequesterName } from 'src/logic-functions/utils/fetch-slack-requester-name';
+import { fetchSlackUserIdentity } from 'src/logic-functions/utils/fetch-slack-user-identity';
+import { findSlackMessage } from 'src/logic-functions/utils/find-slack-message';
 import { getSlackClient } from 'src/logic-functions/utils/get-slack-client';
 import { resolveSlackBotUserIdOrThrow } from 'src/logic-functions/utils/resolve-slack-bot-user-id-or-throw';
 
 type SlackAssistantContext = {
   conversationMessages: SlackAssistantAgentMessage[];
   requesterName: string | undefined;
+  requesterIdentity: SlackUserIdentity | undefined;
+  requestMessage: SlackThreadMessage | undefined;
+};
+
+const UNREACHABLE_SLACK_CONTEXT: SlackAssistantContext = {
+  conversationMessages: [],
+  requesterName: undefined,
+  requesterIdentity: undefined,
+  requestMessage: undefined,
 };
 
 export const fetchSlackAssistantContext = async ({
   slackChannelId,
   parentMessageTimestamp,
+  slackMessageTimestamp,
   slackUserId,
-  excludeMessageTimestamps,
 }: {
   slackChannelId: string;
   parentMessageTimestamp: string;
+  slackMessageTimestamp: string;
   slackUserId: string | undefined;
-  excludeMessageTimestamps: string[];
 }): Promise<SlackAssistantContext> => {
   const slackClientResult = await getSlackClient();
 
   if (!slackClientResult.success) {
-    return { conversationMessages: [], requesterName: undefined };
+    return UNREACHABLE_SLACK_CONTEXT;
   }
 
   const { client } = slackClientResult;
@@ -38,16 +50,28 @@ export const fetchSlackAssistantContext = async ({
     },
   );
 
-  const [conversationMessages, requesterName] = await Promise.all([
-    fetchSlackConversationMessages({
-      client,
-      channelId: slackChannelId,
-      threadTimestamp: parentMessageTimestamp,
-      assistantBotUserId,
-      excludeMessageTimestamps,
-    }),
-    fetchSlackRequesterName({ client, slackUserId }),
-  ]);
+  const [conversationMessages, requesterIdentity, requestMessage] =
+    await Promise.all([
+      fetchSlackConversationMessages({
+        client,
+        channelId: slackChannelId,
+        threadTimestamp: parentMessageTimestamp,
+        assistantBotUserId,
+        excludeMessageTimestamps: [slackMessageTimestamp],
+      }),
+      fetchSlackUserIdentity({ client, slackUserId }),
+      findSlackMessage({
+        client,
+        slackChannelId,
+        parentMessageTimestamp,
+        messageTimestamp: slackMessageTimestamp,
+      }),
+    ]);
 
-  return { conversationMessages, requesterName };
+  return {
+    conversationMessages,
+    requesterName: requesterIdentity?.displayName,
+    requesterIdentity,
+    requestMessage,
+  };
 };
