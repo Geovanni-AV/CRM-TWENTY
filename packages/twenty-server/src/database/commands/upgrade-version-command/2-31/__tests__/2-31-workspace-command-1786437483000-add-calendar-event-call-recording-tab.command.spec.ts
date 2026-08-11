@@ -38,10 +38,8 @@ const TRANSCRIPT_WIDGET_UNIVERSAL_IDENTIFIER =
     .callRecording.widgets.transcript.universalIdentifier;
 
 const buildByUniversalIdentifierMap = <
-  T extends { universalIdentifier: string },
->(
-  flatEntities: T[],
-) => ({
+  TFlatEntity extends { universalIdentifier: string },
+>(flatEntities: TFlatEntity[]) => ({
   byUniversalIdentifier: Object.fromEntries(
     flatEntities.map((flatEntity) => [
       flatEntity.universalIdentifier,
